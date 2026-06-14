@@ -10,7 +10,7 @@ A browser-based UNO-inspired card game with a 3D table, animated turns, AI oppon
 - Random AI names and visible AI difficulty badges
 - 3D-style table layout with animated play and draw effects
 - UNO call and challenge mechanics
-- Optional sound effects and voice announcements
+- Optional sound effects and replaceable `.wav` voice announcements
 - Runs as a static web page with no build step
 
 ## How To Run
@@ -33,6 +33,7 @@ http://127.0.0.1:4173/index.html
 index.html   Main UI markup
 styles.css   3D table, cards, layout, and animations
 app.js       Game rules, AI logic, audio, voice, and interactions
+assets/voice Replaceable voice cue .wav files
 ```
 
 ## Notes

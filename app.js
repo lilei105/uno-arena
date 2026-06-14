@@ -14,14 +14,14 @@ const ACTION_LABELS = {
   wild4: "+4",
 };
 
-const VOICE_LINES = {
-  start: ["开桌！牌已经发好，准备开秀。", "欢迎来到 UNO 牌桌，第一回合开始！"],
-  yourTurn: ["到你啦，打出节奏！", "你的回合，牌桌交给你。", "轮到你了，来一手漂亮的。"],
-  uno: ["UNO！最后一张，稳住！", "漂亮，UNO！全场注意。"],
-  penalty: ["哎呀，忘喊 UNO，罚抽两张。", "慢了一拍，UNO 惩罚来了。"],
-  draw: ["抽一张，看看手气。", "摸牌！希望是救星。"],
-  win: ["你赢了！这把收得漂亮。", "胜利！这手牌打得真利落。"],
-  lose: ["AI 先出完了。下一局把场子找回来。", "这局 AI 偷走了胜利，再来一把。"],
+const VOICE_CUES = {
+  start: ["start_1", "start_2"],
+  yourTurn: ["your_turn_1", "your_turn_2", "your_turn_3"],
+  uno: ["uno_1", "uno_2"],
+  penalty: ["penalty_1", "penalty_2"],
+  draw: ["draw_1", "draw_2"],
+  win: ["win_1", "win_2"],
+  lose: ["lose_1", "lose_2"],
 };
 
 const AI_NAMES = [
@@ -107,6 +107,10 @@ const sound = {
   master: null,
 };
 
+const voice = {
+  current: null,
+};
+
 settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
   startGame(
@@ -128,7 +132,7 @@ challengeButton.addEventListener("click", () => challengeUno());
 
 unoButton.addEventListener("click", () => {
   playSound("uno");
-  speak(pickLine("uno"), { force: true });
+  playVoice("uno", { force: true });
   state.playerSaidUno = true;
   setMessage("UNO! 已喊出，稳住这最后一张。");
   render();
@@ -139,9 +143,9 @@ soundToggle.addEventListener("click", () => {
   if (state.soundEnabled) {
     setupAudio();
     playSound("toggle");
-    speak("声音开了，继续开打。", { force: true });
+    playVoice("toggle_on", { force: true });
   } else {
-    window.speechSynthesis?.cancel();
+    stopVoice();
   }
   render();
 });
@@ -215,35 +219,35 @@ function playSound(name) {
   recipes[name]?.();
 }
 
-function speak(text, options = {}) {
-  if (!state.soundEnabled || !("speechSynthesis" in window)) return;
+function playVoice(cue, options = {}) {
+  if (!state.soundEnabled) return;
   const { force = false, minGap = 520 } = options;
   const now = performance.now();
   if (!force && now - state.lastVoiceAt < minGap) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "zh-CN";
-  utterance.rate = 1.38;
-  utterance.pitch = 1.22;
-  utterance.volume = 0.92;
-  utterance.voice = pickVoice();
+  const fileName = pickVoiceCue(cue);
+  stopVoice();
+  const audio = new Audio(`assets/voice/${fileName}.wav`);
+  audio.volume = 0.95;
+  voice.current = audio;
   state.lastVoiceAt = now;
-  window.speechSynthesis.speak(utterance);
+  audio.play().catch(() => {
+    if (voice.current === audio) voice.current = null;
+  });
 }
 
-function pickVoice() {
-  const voices = window.speechSynthesis?.getVoices?.() || [];
-  return (
-    voices.find((voice) => voice.lang === "zh-CN" && /female|xiaoxiao|xiaoyi|huihui|hanhan/i.test(voice.name)) ||
-    voices.find((voice) => voice.lang.startsWith("zh")) ||
-    null
-  );
+function stopVoice() {
+  if (!voice.current) return;
+  voice.current.pause();
+  voice.current.currentTime = 0;
+  voice.current = null;
 }
 
-function pickLine(key) {
-  const lines = VOICE_LINES[key];
-  if (Array.isArray(lines)) return lines[Math.floor(Math.random() * lines.length)];
-  return lines;
+function pickVoiceCue(cue) {
+  const candidates = VOICE_CUES[cue] || cue;
+  if (Array.isArray(candidates)) {
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  return candidates;
 }
 
 function playTone(frequency, start, duration, type = "sine", volume = 0.08) {
@@ -323,7 +327,7 @@ function startGame(aiCount, aiLevel, unoPenalty, soundEnabled, spectatorMode = f
   gameScreen.classList.remove("hidden");
   setMessage("你的回合，选择一张可出的牌。");
   playSound("start");
-  speak(spectatorMode ? "观战模式启动，整桌 AI 自动开打。" : pickLine("start"), { force: true });
+  playVoice(spectatorMode ? "spectator_start" : "start", { force: true });
   render();
   if (state.spectatorMode) {
     window.setTimeout(playAiTurn, 850);
@@ -331,7 +335,7 @@ function startGame(aiCount, aiLevel, unoPenalty, soundEnabled, spectatorMode = f
 }
 
 function showStart() {
-  window.speechSynthesis?.cancel();
+  stopVoice();
   clearPendingUnoChallenge();
   resultDialog.close();
   gameScreen.classList.add("hidden");
@@ -435,7 +439,7 @@ function playCard(card, player, applyUnoPenalty = false) {
       return;
     }
     state.currentColor = chooseAiColor(player);
-    speak(`${player.name} 改成 ${COLOR_NAMES[state.currentColor]}。`, { minGap: 650 });
+    playVoice("color_change", { minGap: 650 });
   }
 
   handleUnoMoment(player, card, applyUnoPenalty, () => applyCardEffect(card, false));
@@ -456,7 +460,7 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
     if (Math.random() < getAiUnoCallChance(player)) {
       playSound("uno");
       setMessage("你的困难 AI 喊了 UNO！");
-      speak("你的 AI 喊了 UNO。", { minGap: 420 });
+      playVoice("ai_uno", { minGap: 420 });
       render();
       window.setTimeout(continueGame, 520);
       return;
@@ -469,7 +473,7 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
         const challenger = randomAiPlayer();
         applyUnoPenaltyTo(playerIndex);
         setMessage(`${challenger.name} 挑战成功！你的 AI 罚抽 2 张。`);
-        speak(`${challenger.name} 抓到了，你的 AI 罚抽两张。`, { force: true });
+        playVoice("challenge_success", { force: true });
       } else {
         setMessage("对手没抓住，你的 AI 逃过 UNO 惩罚。");
       }
@@ -482,7 +486,7 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
   if (player.isHuman) {
     if (!humanForgotUno) {
       playSound("uno");
-      speak("你喊了 UNO，稳！", { force: true });
+      playVoice("player_uno", { force: true });
       continueGame();
       return;
     }
@@ -494,10 +498,10 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
         const challenger = randomAiPlayer();
         applyUnoPenaltyTo(playerIndex);
         setMessage(`${challenger.name} 挑战成功！你罚抽 2 张。`);
-        speak(`${challenger.name} 抓到了！罚抽两张。`, { force: true });
+        playVoice("challenge_success", { force: true });
       } else {
         setMessage("AI 没反应过来，你侥幸逃过 UNO 惩罚。");
-        speak("AI 慢了一拍，你逃过一劫。", { force: true });
+        playVoice("challenge_missed", { force: true });
       }
       render();
       window.setTimeout(continueGame, 620);
@@ -509,7 +513,7 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
   if (Math.random() < callChance) {
     playSound("uno");
     setMessage(`${player.name} 喊了 UNO！`);
-    speak(`${player.name}，UNO！`, { minGap: 420 });
+    playVoice("ai_uno", { minGap: 420 });
     render();
     window.setTimeout(continueGame, 520);
     return;
@@ -519,7 +523,7 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
     if (!state.pendingUnoChallenge || state.pendingUnoChallenge.playerIndex !== playerIndex) return;
     clearPendingUnoChallenge(false);
     setMessage(`${player.name} 忘喊 UNO，但你没有挑战。`);
-    speak("挑战窗口结束。", { minGap: 500 });
+    playVoice("challenge_timeout", { minGap: 500 });
     render();
     continueGame();
   }, HUMAN_CHALLENGE_WINDOW_MS);
@@ -531,14 +535,14 @@ function handleUnoMoment(player, card, humanForgotUno, continueGame) {
   };
   setMessage(`${player.name} 只剩 1 张但没喊 UNO！你可以挑战。`);
   playSound("penalty");
-  speak(`${player.name} 好像忘喊 UNO 了，快挑战！`, { force: true });
+  playVoice("challenge_prompt", { force: true });
   render();
 }
 
 function applyHumanUnoPenalty() {
   state.players[0].hand.push(drawCard(), drawCard());
   playSound("penalty");
-  speak(pickLine("penalty"), { force: true });
+  playVoice("penalty", { force: true });
   return "忘记喊 UNO，罚抽 2 张。";
 }
 
@@ -555,7 +559,7 @@ function challengeUno() {
   clearPendingUnoChallenge(false);
   applyUnoPenaltyTo(pending.playerIndex);
   setMessage(`挑战成功！${offender.name} 罚抽 2 张。`);
-  speak(`挑战成功！${offender.name} 罚抽两张。`, { force: true });
+  playVoice("challenge_success", { force: true });
   render();
   window.setTimeout(pending.continueGame, 620);
 }
@@ -595,7 +599,7 @@ function askHumanColor(card, applyUnoPenalty) {
       const selectedColor = colorDialog.returnValue || "red";
       state.currentColor = selectedColor;
       playSound("color");
-      speak(`${COLOR_NAMES[selectedColor]}，就这个颜色。`, { force: true });
+      playVoice(`color_${selectedColor}`, { force: true });
       handleUnoMoment(state.players[0], card, applyUnoPenalty, () => applyCardEffect(card, false));
     },
     { once: true },
@@ -610,13 +614,13 @@ function applyCardEffect(card, applyUnoPenalty = false) {
     state.direction *= -1;
     if (state.players.length === 2) skipNext = true;
     message = "方向反转。";
-    speak("反转！方向变了。", { minGap: 650 });
+    playVoice("reverse", { minGap: 650 });
   }
 
   if (card.type === "skip") {
     skipNext = true;
     message = "下一位被跳过。";
-    speak("跳过！下一位先等等。", { minGap: 650 });
+    playVoice("skip", { minGap: 650 });
   }
 
   if (card.type === "draw2" || card.type === "wild4") {
@@ -625,7 +629,7 @@ function applyCardEffect(card, applyUnoPenalty = false) {
     for (let i = 0; i < count; i += 1) target.hand.push(drawCard());
     skipNext = true;
     message = `${target.name} 抽 ${count} 张并跳过。`;
-    speak(`${target.name} 吃下 ${count} 张。`, { minGap: 650 });
+    playVoice(count === 4 ? "draw_four" : "draw_two", { minGap: 650 });
   }
 
   if (applyUnoPenalty) message = `${message} ${applyHumanUnoPenalty()}`;
@@ -647,7 +651,7 @@ function advanceTurn(steps = 1) {
     }
     setMessage("轮到你了。");
     playSound("turn");
-    speak(pickLine("yourTurn"), { force: true });
+    playVoice("yourTurn", { force: true });
     render();
     return;
   }
@@ -675,7 +679,7 @@ function drawForHuman() {
   state.playerHasDrawn = true;
   animateDraw();
   playSound("draw");
-  speak(pickLine("draw"), { force: true });
+  playVoice("draw", { force: true });
   if (canPlay(card)) {
     setMessage(`你抽到了 ${cardLabel(card)}，可以打出或结束回合。`);
     passButton.classList.remove("hidden");
@@ -849,7 +853,7 @@ function finishGame(player) {
   state.gameOver = true;
   render();
   playSound(player.isHuman ? "win" : "lose");
-  speak(player.isHuman ? pickLine("win") : pickLine("lose"), { force: true });
+  playVoice(player.isHuman ? "win" : "lose", { force: true });
   resultTitle.textContent = player.isHuman ? "你赢了！" : `${player.name} 获胜`;
   resultText.textContent = player.isHuman
     ? "漂亮，最后一张牌也打出去了。"
@@ -906,7 +910,7 @@ function render() {
   if (isHumanTurn && state.players[0].hand.length === 2 && !state.playerSaidUno) {
     if (!state.unoPrompted) {
       state.unoPrompted = true;
-      speak("你快要只剩一张了，记得先喊 UNO！", { force: true });
+      playVoice("uno_reminder", { force: true });
     }
   } else {
     state.unoPrompted = false;
