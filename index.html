@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UNO Arena</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section id="start-screen" class="start-screen">
+        <div class="hero-scene" aria-hidden="true">
+          <div class="hero-table">
+            <span class="hero-card red">7</span>
+            <span class="hero-card yellow">+2</span>
+            <span class="hero-card green">↺</span>
+            <span class="hero-card wild">W</span>
+          </div>
+        </div>
+
+        <form id="game-settings" class="start-panel">
+          <p class="eyebrow">智能对局 · 实时牌桌</p>
+          <h1>UNO Arena</h1>
+          <p class="intro">选择对手与难度，进入一场节奏紧凑的 UNO 对局。</p>
+
+          <div class="settings-grid">
+            <label>
+              AI 人数
+              <select id="ai-count">
+                <option value="1">1 名 AI</option>
+                <option value="2" selected>2 名 AI</option>
+                <option value="3">3 名 AI</option>
+                <option value="4">4 名 AI</option>
+                <option value="5">5 名 AI</option>
+                <option value="6">6 名 AI</option>
+                <option value="7">7 名 AI</option>
+              </select>
+            </label>
+
+            <label>
+              AI 难度
+              <select id="ai-level">
+                <option value="easy">简单</option>
+                <option value="normal" selected>普通</option>
+                <option value="hard">困难</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="start-actions">
+            <button type="button" id="open-settings" class="glass-button">规则设置</button>
+            <button type="submit" class="primary-action">进入牌桌</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="game-screen" class="game-screen hidden" aria-live="polite">
+        <header class="hud">
+          <div>
+            <p class="eyebrow">当前回合</p>
+            <h2 id="turn-label">你的回合</h2>
+          </div>
+          <div id="turn-track" class="turn-track"></div>
+          <div class="hud-actions">
+            <span id="direction-label" class="status-pill">顺时针</span>
+            <button id="sound-toggle" class="glass-button" type="button">声音：开</button>
+            <button id="restart-button" class="glass-button" type="button">重新开始</button>
+          </div>
+        </header>
+
+        <section class="arena" aria-label="UNO 3D 牌桌">
+          <div id="opponent-ring" class="opponent-ring"></div>
+
+          <div class="table-perspective">
+            <div class="table-top">
+              <div class="table-glow"></div>
+              <button id="draw-pile" class="deck-card" type="button" aria-label="抽牌">
+                <span>UNO</span>
+              </button>
+              <div id="current-card" class="uno-card discard-card"></div>
+              <div id="effect-layer" class="effect-layer" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <aside class="round-console">
+            <p id="message" class="message">选择一张可出的牌。</p>
+            <div class="console-grid">
+              <div>
+                <span>当前颜色</span>
+                <strong id="current-color">红色</strong>
+              </div>
+              <div>
+                <span>牌堆</span>
+                <strong id="deck-count">0</strong>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <section class="player-dock">
+          <div class="player-status">
+            <div>
+              <p class="eyebrow">你的手牌</p>
+              <h2><span id="player-count">7</span> 张</h2>
+            </div>
+            <div class="turn-actions">
+              <button id="uno-button" class="uno-button" type="button">UNO!</button>
+              <button id="challenge-button" class="danger-action hidden" type="button">挑战 UNO</button>
+              <button id="draw-button" class="secondary-action" type="button">抽牌</button>
+              <button id="pass-button" class="glass-button hidden" type="button">结束回合</button>
+            </div>
+          </div>
+          <div id="player-hand" class="player-hand"></div>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="settings-dialog" class="settings-dialog">
+      <form method="dialog">
+        <p class="eyebrow">牌局设置</p>
+        <h3>规则和声音</h3>
+
+        <label class="toggle-row">
+          <input id="uno-penalty" type="checkbox" checked />
+          <span>
+            <strong>启用 UNO 忘喊惩罚</strong>
+            <small>忘喊 UNO 时，其他玩家可挑战并罚抽 2 张。</small>
+          </span>
+        </label>
+
+        <label class="toggle-row">
+          <input id="sound-enabled" type="checkbox" checked />
+          <span>
+            <strong>启用音效和语音</strong>
+            <small>包含出牌、抽牌、UNO、挑战和胜负播报。</small>
+          </span>
+        </label>
+
+        <label class="toggle-row">
+          <input id="spectator-mode" type="checkbox" />
+          <span>
+            <strong>观战模式</strong>
+            <small>你的位置由困难 AI 自动代打，对手使用随机 AI，入桌后自动进行。</small>
+          </span>
+        </label>
+
+        <button class="primary-action" value="close" type="submit">保存设置</button>
+      </form>
+    </dialog>
+
+    <dialog id="color-dialog" class="color-dialog">
+      <form method="dialog">
+        <p class="eyebrow">万能牌</p>
+        <h3>选择下一轮颜色</h3>
+        <div class="color-grid">
+          <button value="red" class="color-choice red" type="submit">红</button>
+          <button value="yellow" class="color-choice yellow" type="submit">黄</button>
+          <button value="green" class="color-choice green" type="submit">绿</button>
+          <button value="blue" class="color-choice blue" type="submit">蓝</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="result-dialog" class="result-dialog">
+      <form method="dialog">
+        <p class="eyebrow">游戏结束</p>
+        <h2 id="result-title">你赢了！</h2>
+        <p id="result-text">漂亮，最后一张牌也打出去了。</p>
+        <button id="result-restart" class="primary-action" value="restart" type="submit">再来一局</button>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
