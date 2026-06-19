@@ -1,0 +1,9 @@
+.gameCanvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.gameCanvas canvas {
+  display: block;
+}

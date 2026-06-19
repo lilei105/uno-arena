@@ -1,41 +1,52 @@
-# UNO Arena
+# Color Clash
 
-A browser-based UNO-inspired card game with a 3D table, animated turns, AI opponents, sound effects, and voice callouts.
+UNO-style single-player card battle prototype built with React, TypeScript, Phaser, Zustand, and Vite.
 
-## Features
+This rebuild follows the new Phaser UI design document in this repository. The current milestone focuses on the first phase: a static, animated table scene that establishes the visual structure before rule and AI logic are connected.
 
-- Play against 1 to 7 AI opponents
-- Three AI difficulty levels: Easy, Normal, and Hard
-- Spectator mode where your seat is controlled by a Hard AI
-- Random AI names and visible AI difficulty badges
-- 3D-style table layout with animated play and draw effects
-- UNO call and challenge mechanics
-- Optional sound effects and replaceable `.wav` voice announcements
-- Runs as a static web page with no build step
+## Current Scope
 
-## How To Run
+- Dark game-room shell with a green oval card table
+- Phaser-rendered table, seats, card piles, card backs, and fan-shaped player hand
+- React-rendered toolbar, action buttons, game info, action log, and match status panel
+- Separated TypeScript model layer for future rules and AI
+- Demo game state for UI restoration and layout validation
 
-Open `index.html` directly in a browser, or serve the folder locally:
+## Tech Stack
+
+- React
+- TypeScript
+- Phaser
+- Zustand
+- Vite
+- CSS Modules
+- Vitest
+
+## Run Locally
 
 ```bash
-python -m http.server 4173
+pnpm install
+pnpm dev --host 127.0.0.1 --port 4173
 ```
 
-Then open:
+Open:
 
 ```text
-http://127.0.0.1:4173/index.html
+http://127.0.0.1:4173
 ```
 
-## Project Structure
+## Build
 
-```text
-index.html   Main UI markup
-styles.css   3D table, cards, layout, and animations
-app.js       Game rules, AI logic, audio, voice, and interactions
-assets/voice Replaceable voice cue .wav files
+```bash
+pnpm build
 ```
 
-## Notes
+The first build may warn that the Phaser bundle is larger than 500 kB. That is expected for the current single-entry prototype and can be improved later with code splitting.
 
-This is a fan-made web game inspired by UNO mechanics. It does not use official UNO artwork or branding assets.
+## Development Direction
+
+1. Finish static UI polish and responsive validation.
+2. Add card hover, selection, drag, draw, and play animations.
+3. Connect the independent rule engine.
+4. Add AI behavior and action sequencing.
+5. Add audio, settings, persistence, results, and mobile landscape polish.

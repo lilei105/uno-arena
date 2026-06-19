@@ -1,0 +1,163 @@
+.sidebar {
+  height: 100vh;
+  padding: 110px 22px 20px;
+  display: grid;
+  grid-template-rows: auto minmax(240px, 1fr) auto;
+  gap: 12px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.34), transparent 16px),
+    radial-gradient(circle at 55% 0%, rgba(71, 248, 224, 0.11), transparent 26%),
+    #071017;
+  border-left: 1px solid rgba(124, 155, 167, 0.18);
+}
+
+.panel {
+  min-height: 0;
+  padding: 16px 16px 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(17, 29, 40, 0.96), rgba(8, 18, 27, 0.96));
+  border: 3px solid rgba(90, 111, 126, 0.42);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.04),
+    0 16px 28px rgba(0, 0, 0, 0.42);
+}
+
+.grow {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel h2 {
+  margin: 0 0 14px;
+  text-align: center;
+  font: 900 21px/1 "Arial Black", Impact, sans-serif;
+  color: #2ff4de;
+  text-shadow: 0 0 13px rgba(47, 244, 222, 0.5);
+}
+
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 6px;
+  border-top: 1px solid rgba(189, 216, 226, 0.14);
+  color: #c8d0d8;
+  font: 800 14px/1.2 Arial, sans-serif;
+}
+
+.infoRow strong {
+  color: #ffffff;
+  font: 900 22px/1 "Arial Black", Impact, sans-serif;
+}
+
+.infoRow .accent {
+  color: #27eed6;
+  font-style: italic;
+}
+
+.logList {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  color: #d7dce4;
+}
+
+.logList li {
+  padding: 11px 12px;
+  border-radius: 9px;
+  font: 700 16px/1.25 Arial, sans-serif;
+}
+
+.activeLog {
+  color: #35f1dc;
+  background: linear-gradient(90deg, rgba(38, 238, 210, 0.18), rgba(38, 238, 210, 0.04));
+  box-shadow: inset 3px 0 0 #20e8d5;
+}
+
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px 6px;
+}
+
+.statusPlayer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2e8fff, #223348);
+  border: 2px solid #506173;
+  color: #fff;
+  font: 900 16px/1 Arial, sans-serif;
+}
+
+.activeAvatar {
+  border-color: #ffd64a;
+  box-shadow: 0 0 14px rgba(255, 214, 74, 0.5);
+}
+
+.playerName {
+  max-width: 56px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #dde5ec;
+  font: 800 12px/1 Arial, sans-serif;
+}
+
+.statusDot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #59fa4e;
+  box-shadow: 0 0 10px rgba(89, 250, 78, 0.45);
+}
+
+.goalTip {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(4, 12, 18, 0.58);
+  border: 1px solid rgba(135, 162, 176, 0.28);
+  color: #e5e7eb;
+  font: 700 14px/1.35 Arial, sans-serif;
+}
+
+.goalTip span {
+  color: #ffcd43;
+  font-size: 22px;
+}
+
+@media (max-width: 1120px) {
+  .sidebar {
+    padding: 100px 14px 14px;
+  }
+
+  .panel {
+    padding: 14px 12px;
+  }
+
+  .statusGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .sidebar {
+    display: none;
+  }
+}

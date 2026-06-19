@@ -1,0 +1,29 @@
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 22% 0%, rgba(43, 255, 227, 0.12), transparent 24%),
+    radial-gradient(circle at 95% 28%, rgba(255, 211, 72, 0.08), transparent 24%),
+    #05090d;
+  color: #f5f7fb;
+}
+
+.tableArea {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+@media (max-width: 1120px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr) 318px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+}
