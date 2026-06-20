@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
-import { demoGameState } from '../../core/fixtures/demoGameState';
-import type { Card, CardColor } from '../../core/model/Card';
+import type { CardColor, CardKind } from '../../core/model/Card';
+import type { GameState } from '../../core/model/GameState';
+import { canPlay } from '../../core/engine/rules';
+import { t, cardKindName } from '../../../i18n/i18nStore';
+import { useGameStore } from '../../../stores/gameStore';
 import { AISeatView } from '../objects/AISeatView';
 import { CardView } from '../objects/CardView';
 import { HumanSeatView } from '../objects/HumanSeatView';
@@ -16,18 +19,36 @@ const colorHex: Record<CardColor, number> = {
 };
 
 export class GameScene extends Phaser.Scene {
+  // 动态层引用（syncBoard 每次更新；静态板只在 create 建一次）
+  private dynColorCircle?: Phaser.GameObjects.Arc;
+  private dynDrawCount?: Phaser.GameObjects.Text;
+  private dynDiscard?: CardView;
+  private dynAiSeats: AISeatView[] = [];
+  private dynHandCards: CardView[] = [];
+  private prevGame?: GameState;
+  private unsub?: () => void;
+
   constructor() {
     super('GameScene');
   }
 
   create() {
     this.cameras.main.setBackgroundColor('#071017');
+    // 静态板（只建一次）
     this.createRoom();
     this.createTable();
-    this.createSeats();
-    this.createCenterArea();
-    this.createHumanArea();
-    this.createFloatingMotion();
+    this.createCenterStatic();
+    this.createPowerLegend();
+    this.createDirectionArrows();
+    new HumanSeatView(this).setDepth(430);
+
+    // 订阅 store，状态变化时只重绘动态层
+    this.unsub = useGameStore.subscribe((state) => this.syncBoard(state.game));
+    this.syncBoard(useGameStore.getState().game);
+    this.events.once('shutdown', () => {
+      this.unsub?.();
+      this.unsub = undefined;
+    });
   }
 
   private createRoom() {
@@ -79,21 +100,64 @@ export class GameScene extends Phaser.Scene {
     topLip.fillRoundedRect(220, 58, 980, 55, 28);
   }
 
-  private createSeats() {
-    const ais = demoGameState.players.filter((player) => player.type === 'ai');
-    ais.forEach((player, index) => {
-      const layout = EIGHT_PLAYER_LAYOUT[index];
-      new AISeatView(this, player, layout, demoGameState.players[demoGameState.currentPlayerIndex]?.id === player.id)
-        .setDepth(220);
+  /** 中央静态框架：标签 + 抽牌堆装饰牌背 + 当前色圆占位。 */
+  private createCenterStatic() {
+    this.add
+      .text(768, 318, t('phaser.currentColor'), {
+        fontFamily: 'Arial Black, Impact, sans-serif',
+        fontSize: '16px',
+        color: '#f4f6f8',
+        backgroundColor: '#0a1516',
+        padding: { left: 18, right: 18, top: 6, bottom: 5 },
+      })
+      .setOrigin(0.5)
+      .setDepth(320);
+
+    this.dynColorCircle = this.add.circle(768, 368, 27, 0x17191f).setDepth(320);
+    this.dynColorCircle.setStrokeStyle(5, 0xffffff, 0.95);
+    this.tweens.add({
+      targets: this.dynColorCircle,
+      scale: 1.08,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
     });
+
+    // 抽牌堆装饰牌背
+    for (let index = 0; index < 6; index += 1) {
+      CardView.createBack(this, 522 + index * 2, 522 - index * 4, 116, 168)
+        .setDepth(305 + index)
+        .setRotation(Phaser.Math.DegToRad(-2 + index * 0.5));
+    }
+    this.createPileFrame(522, 637, t('phaser.drawPile'));
+    this.dynDrawCount = this.add
+      .text(522, 650, '0', {
+        fontFamily: 'Arial Black, Impact, sans-serif',
+        fontSize: '27px',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+      .setDepth(341);
+
+    this.createPileFrame(768, 637, t('phaser.discardPile'));
   }
 
-  private createCenterArea() {
-    this.createDirectionArrows();
-    this.createCurrentColor();
-    this.createDrawPile();
-    this.createDiscardPile();
-    this.createPowerLegend();
+  /** 牌堆标签框（静态背景 + 标题）。 */
+  private createPileFrame(x: number, y: number, title: string) {
+    const label = this.add.graphics().setDepth(340);
+    label.fillStyle(0x101b1d, 0.94);
+    label.lineStyle(3, 0x44615c, 0.9);
+    label.fillRoundedRect(x - 76, y - 25, 152, 55, 18);
+    label.strokeRoundedRect(x - 76, y - 25, 152, 55, 18);
+    this.add
+      .text(x, y - 10, title, {
+        fontFamily: 'Arial Black, Impact, sans-serif',
+        fontSize: '17px',
+        color: '#d7dfdc',
+      })
+      .setOrigin(0.5)
+      .setDepth(341);
   }
 
   private createDirectionArrows() {
@@ -125,82 +189,16 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private createCurrentColor() {
-    const label = this.add
-      .text(768, 318, 'CURRENT COLOR', {
-        fontFamily: 'Arial Black, Impact, sans-serif',
-        fontSize: '16px',
-        color: '#f4f6f8',
-        backgroundColor: '#0a1516',
-        padding: { left: 18, right: 18, top: 6, bottom: 5 },
-      })
-      .setOrigin(0.5)
-      .setDepth(320);
-
-    const color = this.add.circle(768, 368, 27, colorHex[demoGameState.currentColor]).setDepth(320);
-    color.setStrokeStyle(5, 0xffffff, 0.95);
-    this.tweens.add({
-      targets: color,
-      scale: 1.08,
-      duration: 700,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.inOut',
-    });
-    label.setShadow(0, 2, '#000000', 4, true, true);
-  }
-
-  private createDrawPile() {
-    for (let index = 0; index < 6; index += 1) {
-      CardView.createBack(this, 522 + index * 2, 522 - index * 4, 116, 168)
-        .setDepth(305 + index)
-        .setRotation(Phaser.Math.DegToRad(-2 + index * 0.5));
-    }
-    this.createPileLabel(522, 637, 'DRAW PILE', String(demoGameState.drawPile.length));
-  }
-
-  private createDiscardPile() {
-    const topCard = demoGameState.discardPile[demoGameState.discardPile.length - 1];
-    new CardView(this, 768, 514, topCard, 1.08).setDepth(332);
-    this.createPileLabel(768, 637, 'DISCARD PILE', '');
-  }
-
-  private createPileLabel(x: number, y: number, title: string, count: string) {
-    const label = this.add.graphics().setDepth(340);
-    label.fillStyle(0x101b1d, 0.94);
-    label.lineStyle(3, 0x44615c, 0.9);
-    label.fillRoundedRect(x - 76, y - 25, 152, 55, 18);
-    label.strokeRoundedRect(x - 76, y - 25, 152, 55, 18);
-    this.add
-      .text(x, y - 10, title, {
-        fontFamily: 'Arial Black, Impact, sans-serif',
-        fontSize: '17px',
-        color: '#d7dfdc',
-      })
-      .setOrigin(0.5)
-      .setDepth(341);
-    if (count) {
-      this.add
-        .text(x, y + 13, count, {
-          fontFamily: 'Arial Black, Impact, sans-serif',
-          fontSize: '27px',
-          color: '#ffffff',
-        })
-        .setOrigin(0.5)
-        .setDepth(341);
-    }
-  }
-
   private createPowerLegend() {
-    const items = [
-      ['⊘', 'Skip', 0xf0ba35],
-      ['↻', 'Reverse', 0x58c64f],
-      ['+2', 'Draw Two', 0x2d85e8],
-      ['W', 'Wild', 0x191a23],
-      ['+4', 'Wild Draw Four', 0x191a23],
-    ] as const;
+    const items: Array<[string, Exclude<CardKind, 'number'>, number]> = [
+      ['⊘', 'skip', 0xf0ba35],
+      ['↻', 'reverse', 0x58c64f],
+      ['+2', 'draw-two', 0x2d85e8],
+      ['W', 'wild', 0x191a23],
+      ['+4', 'wild-draw-four', 0x191a23],
+    ];
 
-    items.forEach(([icon, label, color], index) => {
+    items.forEach(([icon, kind, color], index) => {
       const x = 595 + index * 92;
       const circle = this.add.circle(x, 713, 28, color).setDepth(350);
       circle.setStrokeStyle(4, 0x182428, 0.95);
@@ -215,7 +213,7 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(351);
       this.add
-        .text(x, 755, label, {
+        .text(x, 755, cardKindName(kind), {
           fontFamily: 'Arial, sans-serif',
           fontSize: '15px',
           color: '#eef2f7',
@@ -227,50 +225,75 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private createHumanArea() {
-    new HumanSeatView(this).setDepth(430);
-    const human = demoGameState.players[0];
-    human.hand.forEach((card: Card, index: number) => {
+  /** 状态变化时重绘动态层（弃牌顶 / 抽牌堆数 / 当前色 / AI 座位 / 人类手牌）。 */
+  private syncBoard(state: GameState) {
+    if (state === this.prevGame) return;
+    this.prevGame = state;
+
+    this.dynColorCircle?.setFillStyle(colorHex[state.currentColor] ?? 0x17191f);
+    this.dynDrawCount?.setText(String(state.drawPile.length));
+
+    if (this.dynDiscard) {
+      this.dynDiscard.destroy();
+      this.dynDiscard = undefined;
+    }
+    const top = state.discardPile[state.discardPile.length - 1];
+    if (top) this.dynDiscard = new CardView(this, 768, 514, top, 1.08).setDepth(332);
+
+    this.dynAiSeats.forEach((seat) => seat.destroy());
+    this.dynAiSeats = [];
+    const ais = state.players.filter((player) => player.type === 'ai');
+    ais.forEach((player, index) => {
+      const layout = EIGHT_PLAYER_LAYOUT[index];
+      if (!layout) return;
+      const isActive = state.players[state.currentPlayerIndex]?.id === player.id;
+      const seat = new AISeatView(this, player, layout, isActive).setDepth(220);
+      this.dynAiSeats.push(seat);
+    });
+
+    this.buildHumanHand(state);
+  }
+
+  private buildHumanHand(state: GameState) {
+    this.dynHandCards.forEach((card) => card.destroy());
+    this.dynHandCards = [];
+    const human = state.players[0];
+    if (!human) return;
+    const canAct = state.phase === 'awaiting-input' || state.phase === 'awaiting-pass';
+
+    human.hand.forEach((card, index) => {
       const transform = getHumanHandLayout(human.hand.length, index);
       const view = new CardView(this, transform.x, transform.y, card, 1).setDepth(410 + index);
       view.setRotation(transform.rotation);
       view.setScale(transform.scale);
-      view.setInteractive({ useHandCursor: true });
-      view.on('pointerover', () => {
-        this.tweens.add({
-          targets: view,
-          y: transform.y - 42,
-          scale: transform.scale * 1.08,
-          duration: 120,
-          ease: 'Cubic.Out',
+      const playable = canAct && canPlay(state, card);
+      if (playable) {
+        view.setInteractive({ useHandCursor: true });
+        view.on('pointerover', () => {
+          this.tweens.add({
+            targets: view,
+            y: transform.y - 42,
+            scale: transform.scale * 1.08,
+            duration: 120,
+            ease: 'Cubic.Out',
+          });
+          view.setDepth(590);
         });
-        view.setDepth(590);
-      });
-      view.on('pointerout', () => {
-        this.tweens.add({
-          targets: view,
-          y: transform.y,
-          scale: transform.scale,
-          duration: 150,
-          ease: 'Cubic.Out',
+        view.on('pointerout', () => {
+          this.tweens.add({
+            targets: view,
+            y: transform.y,
+            scale: transform.scale,
+            duration: 150,
+            ease: 'Cubic.Out',
+          });
+          view.setDepth(410 + index);
         });
-        view.setDepth(410 + index);
-      });
-    });
-  }
-
-  private createFloatingMotion() {
-    this.children.list.forEach((child) => {
-      if (child instanceof AISeatView) {
-        this.tweens.add({
-          targets: child,
-          y: child.y + 4,
-          yoyo: true,
-          repeat: -1,
-          duration: Phaser.Math.Between(1500, 2300),
-          ease: 'Sine.inOut',
-        });
+        view.on('pointerup', () => useGameStore.getState().playCard(card.id));
+      } else {
+        view.setAlpha(0.5);
       }
+      this.dynHandCards.push(view);
     });
   }
 }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { PlayerState } from '../../core/model/Player';
 import type { SeatLayout } from '../layout/SeatLayouts';
+import { aiLevelName } from '../../../i18n/i18nStore';
 import { CardView } from './CardView';
 
 const avatarColors = [0x41b7ff, 0xffb05c, 0x9bfff2, 0xf4f1a1, 0xff8e4f, 0xbd7cff, 0x71d6ff];
@@ -50,7 +51,7 @@ export class AISeatView extends Phaser.GameObjects.Container {
       strokeThickness: 4,
     });
 
-    const level = scene.add.text(58, 10, player.aiLevel?.toUpperCase() ?? 'AI', {
+    const level = scene.add.text(58, 10, aiLevelName(player.aiLevel), {
       fontFamily: 'Arial, sans-serif',
       fontSize: '11px',
       color: player.aiLevel === 'hard' ? '#ffd75d' : player.aiLevel === 'normal' ? '#8de8ff' : '#9dff87',

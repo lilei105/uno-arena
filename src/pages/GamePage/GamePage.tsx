@@ -2,6 +2,11 @@ import { PhaserGame } from '../../game/phaser/PhaserGame';
 import { GameControls } from '../../components/GameControls/GameControls';
 import { GameSidebar } from '../../components/GameSidebar/GameSidebar';
 import { GameToolbar } from '../../components/GameToolbar/GameToolbar';
+import { ColorPickerDialog } from '../../components/ColorPickerDialog/ColorPickerDialog';
+import { ResultDialog } from '../../components/ResultDialog/ResultDialog';
+import { PausedOverlay } from '../../components/PausedOverlay/PausedOverlay';
+import { SettingsDialog } from '../../components/SettingsDialog/SettingsDialog';
+import { HelpDialog } from '../../components/HelpDialog/HelpDialog';
 import styles from './GamePage.module.css';
 
 export function GamePage() {
@@ -13,6 +18,11 @@ export function GamePage() {
         <GameControls />
       </section>
       <GameSidebar />
+      <ColorPickerDialog />
+      <ResultDialog />
+      <PausedOverlay />
+      <SettingsDialog />
+      <HelpDialog />
     </main>
   );
 }

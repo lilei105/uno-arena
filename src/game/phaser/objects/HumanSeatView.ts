@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { t } from '../../../i18n/i18nStore';
 
 export class HumanSeatView extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene) {
@@ -44,7 +45,7 @@ export class HumanSeatView extends Phaser.GameObjects.Container {
       stroke: '#7a4c00',
       strokeThickness: 3,
     });
-    const name = scene.add.text(-34, 83, 'YOU', {
+    const name = scene.add.text(-34, 83, t('you'), {
       fontFamily: 'Arial Black, Impact, sans-serif',
       fontSize: '25px',
       color: '#ffffff',
@@ -62,7 +63,7 @@ export class HumanSeatView extends Phaser.GameObjects.Container {
     badge.lineStyle(4, 0xffec5a, 1);
     badge.fillPoints(points, true);
     badge.strokePoints(points, true);
-    const oneCard = scene.add.text(72, -33, '1\nCARD!', {
+    const oneCard = scene.add.text(72, -33, t('human.unoBadge'), {
       fontFamily: 'Arial Black, Impact, sans-serif',
       fontSize: '25px',
       color: '#fff5a3',
