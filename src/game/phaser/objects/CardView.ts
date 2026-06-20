@@ -147,54 +147,45 @@ export class CardView extends Phaser.GameObjects.Container {
       g.strokeCircle(0, 0, r);
       g.lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
     } else {
-      const r = size * 0.4;
-      const thick = Math.max(2, size * 0.14);
-      const start = Math.PI * 0.35;
-      const end = Math.PI * 1.85;
-      g.lineStyle(thick + size * 0.06, dark, 1);
-      g.beginPath();
-      g.arc(0, 0, r, start, end, false);
-      g.strokePath();
-      g.lineStyle(thick, light, 1);
-      g.beginPath();
-      g.arc(0, 0, r, start, end, false);
-      g.strokePath();
-      const theta = end;
-      this.drawArrowhead(
-        g,
-        r * Math.cos(theta),
-        r * Math.sin(theta),
-        Math.atan2(-Math.sin(theta), Math.cos(theta)),
-        size * 0.22,
-      );
+      // 反转：两条对向的弯曲实心箭头（上箭头头朝右上、下箭头头朝左下）
+      const r = size * 0.36;
+      const t = Math.max(2, size * 0.15);
+      const delta = size * 0.045;
+      const top: [number, number] = [Math.PI * (215 / 180), Math.PI * (325 / 180)];
+      const bottom: [number, number] = [Math.PI * (35 / 180), Math.PI * (145 / 180)];
+      this.curvedArrow(g, r + delta, t + delta * 2, top[0], top[1], dark);
+      this.curvedArrow(g, r, t, top[0], top[1], light);
+      this.curvedArrow(g, r + delta, t + delta * 2, bottom[0], bottom[1], dark);
+      this.curvedArrow(g, r, t, bottom[0], bottom[1], light);
     }
     return g;
   }
 
-  private drawArrowhead(g: Phaser.GameObjects.Graphics, tipX: number, tipY: number, dirAngle: number, len: number) {
-    const cos = Math.cos(dirAngle);
-    const sin = Math.sin(dirAngle);
-    const px = Math.cos(dirAngle + Math.PI / 2);
-    const py = Math.sin(dirAngle + Math.PI / 2);
-    g.fillStyle(0x141018, 1);
-    g.fillTriangle(
-      tipX - cos * len + px * len * 0.6,
-      tipY - sin * len + py * len * 0.6,
-      tipX - cos * len - px * len * 0.6,
-      tipY - sin * len - py * len * 0.6,
-      tipX,
-      tipY,
-    );
-    const l2 = len * 0.76;
-    g.fillStyle(0xffffff, 1);
-    g.fillTriangle(
-      tipX - cos * l2 + px * l2 * 0.5,
-      tipY - sin * l2 + py * l2 * 0.5,
-      tipX - cos * l2 - px * l2 * 0.5,
-      tipY - sin * l2 - py * l2 * 0.5,
-      tipX,
-      tipY,
-    );
+  /** 一条弯曲实心箭头：杆（环形带）+ 渐尖箭头，用单个填充多边形画成，杆与头连为一体。 */
+  private curvedArrow(
+    g: Phaser.GameObjects.Graphics,
+    r: number,
+    t: number,
+    startAngle: number,
+    endAngle: number,
+    color: number,
+  ) {
+    const rOut = r + t / 2;
+    const rIn = r - t / 2;
+    const headStart = endAngle - 0.5;
+    const steps = 12;
+    const pts: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const a = startAngle + (headStart - startAngle) * (i / steps);
+      pts.push(new Phaser.Math.Vector2(rOut * Math.cos(a), rOut * Math.sin(a)));
+    }
+    pts.push(new Phaser.Math.Vector2(r * Math.cos(endAngle), r * Math.sin(endAngle)));
+    for (let i = 0; i <= steps; i += 1) {
+      const a = headStart + (startAngle - headStart) * (i / steps);
+      pts.push(new Phaser.Math.Vector2(rIn * Math.cos(a), rIn * Math.sin(a)));
+    }
+    g.fillStyle(color, 1);
+    g.fillPoints(pts, true);
   }
 
   /** 万能牌中央的四色椭圆（铺满卡片中央的竖椭圆区域：红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
