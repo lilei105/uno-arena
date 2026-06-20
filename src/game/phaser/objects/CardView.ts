@@ -147,44 +147,50 @@ export class CardView extends Phaser.GameObjects.Container {
       g.strokeCircle(0, 0, r);
       g.lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
     } else {
-      // 反转：两条对向的直箭头（上 →、下 ←），粗杆 + 大三角箭头，最直观
-      const len = size * 0.4;
-      const gap = size * 0.19;
-      const shaft = Math.max(2, size * 0.12);
-      const headLen = size * 0.22;
-      const headW = size * 0.17;
+      // 反转：两条带弧线的对向箭头（弯曲杆 + 明显大三角箭头）
+      const r = size * 0.38;
+      const t = Math.max(2, size * 0.14);
       const delta = size * 0.04;
-      this.straightArrow(g, -len, -gap, len, -gap, shaft + delta, headLen + delta, headW + delta, dark);
-      this.straightArrow(g, -len, -gap, len, -gap, shaft, headLen, headW, light);
-      this.straightArrow(g, len, gap, -len, gap, shaft + delta, headLen + delta, headW + delta, dark);
-      this.straightArrow(g, len, gap, -len, gap, shaft, headLen, headW, light);
+      const top: [number, number] = [Math.PI * (210 / 180), Math.PI * (330 / 180)];
+      const bottom: [number, number] = [Math.PI * (30 / 180), Math.PI * (150 / 180)];
+      this.curvedArrowHead(g, r, t + delta, top[0], top[1], dark);
+      this.curvedArrowHead(g, r, t, top[0], top[1], light);
+      this.curvedArrowHead(g, r, t + delta, bottom[0], bottom[1], dark);
+      this.curvedArrowHead(g, r, t, bottom[0], bottom[1], light);
     }
     return g;
   }
 
-  /** 一条直箭头：等宽粗杆 + 大三角箭头（杆与头连为一体）。 */
-  private straightArrow(
+  /** 一条带弧线的箭头：等宽粗弧杆 + 末端大三角箭头（箭头基部吞住杆端，无缝衔接）。 */
+  private curvedArrowHead(
     g: Phaser.GameObjects.Graphics,
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    shaft: number,
-    headLen: number,
-    headW: number,
+    r: number,
+    t: number,
+    startAngle: number,
+    endAngle: number,
     color: number,
   ) {
-    const angle = Math.atan2(y2 - y1, x2 - x1);
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const px = Math.cos(angle + Math.PI / 2);
-    const py = Math.sin(angle + Math.PI / 2);
-    const baseX = x2 - cos * headLen;
-    const baseY = y2 - sin * headLen;
-    g.lineStyle(shaft, color, 1);
-    g.lineBetween(x1, y1, baseX, baseY);
+    const cosE = Math.cos(endAngle);
+    const sinE = Math.sin(endAngle);
+    const headW = t * 1.5;
+    const headLen = t * 2.2;
+    // 弯曲杆（等宽粗弧线）
+    g.lineStyle(t, color, 1);
+    g.beginPath();
+    g.arc(0, 0, r, startAngle, endAngle, false);
+    g.strokePath();
+    // 杆末切线方向的大三角箭头；径向方向（cosE,sinE）做基部宽度
+    const bx = r * cosE;
+    const by = r * sinE;
     g.fillStyle(color, 1);
-    g.fillTriangle(baseX + px * headW, baseY + py * headW, baseX - px * headW, baseY - py * headW, x2, y2);
+    g.fillTriangle(
+      bx + cosE * headW,
+      by + sinE * headW,
+      bx - cosE * headW,
+      by - sinE * headW,
+      bx - sinE * headLen,
+      by + cosE * headLen,
+    );
   }
 
   /** 万能牌中央的四色椭圆（铺满卡片中央的竖椭圆区域：红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
