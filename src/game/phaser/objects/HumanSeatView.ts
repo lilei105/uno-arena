@@ -59,27 +59,7 @@ export class HumanSeatView extends Phaser.GameObjects.Container {
       strokeThickness: 4,
     });
 
-    const badge = scene.add.graphics();
-    const points = Array.from({ length: 18 }, (_, index) => {
-      const angle = -Math.PI / 2 + (index * Math.PI * 2) / 18;
-      const radius = index % 2 === 0 ? 52 : 34;
-      return new Phaser.Math.Vector2(112 + Math.cos(angle) * radius, -8 + Math.sin(angle) * radius);
-    });
-    badge.fillStyle(0xf5322d, 1);
-    badge.lineStyle(4, 0xffec5a, 1);
-    badge.fillPoints(points, true);
-    badge.strokePoints(points, true);
-    const oneCard = scene.add.text(72, -33, t('human.unoBadge'), {
-      fontFamily: 'Arial Black, Impact, sans-serif',
-      fontSize: '25px',
-      color: '#fff5a3',
-      align: 'center',
-      stroke: '#79160d',
-      strokeThickness: 4,
-    });
-    oneCard.setRotation(Phaser.Math.DegToRad(-5));
-
-    this.add([glow, frame, face, namePlate, star, name, badge, oneCard]);
+    this.add([glow, frame, face, namePlate, star, name]);
 
     scene.tweens.add({
       targets: glow,
