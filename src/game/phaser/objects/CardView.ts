@@ -9,15 +9,6 @@ const colorMap = {
   wild: 0x2b2459,
 };
 
-const labelMap = {
-  skip: '⊘',
-  reverse: '↻',
-  'draw-two': '+2',
-  wild: 'W',
-  'wild-draw-four': '+4',
-  number: '',
-};
-
 export class CardView extends Phaser.GameObjects.Container {
   private readonly cardWidth: number;
   private readonly cardHeight: number;
@@ -85,48 +76,125 @@ export class CardView extends Phaser.GameObjects.Container {
     sweep.strokeEllipse(0, 2, width * 0.76, height * 0.72);
 
     const children: Phaser.GameObjects.GameObject[] = [shadow, frame, sweep];
+    if (isWild) children.push(this.createWildArt(width, height));
 
-    // 万能牌：在底层之上画四色圆盘（经典 UNO 万能图案）
-    if (isWild) {
-      children.push(this.createWildArt(width, height));
+    // 中心
+    if (card.kind === 'number') {
+      children.push(this.cardText(String(card.value ?? 0), Math.round(width * 0.58), width, 0, 3));
+    } else if (card.kind === 'draw-two') {
+      children.push(this.cardText('+2', Math.round(width * 0.5), width, 0, 3));
+    } else if (card.kind === 'wild-draw-four') {
+      children.push(this.cardText('+4', Math.round(width * 0.4), width, 0, 3));
+    } else if (card.kind === 'skip' || card.kind === 'reverse') {
+      const icon = this.createIcon(card.kind, width * 0.62);
+      icon.setPosition(0, 3);
+      children.push(icon);
     }
 
-    // 中心字：数字牌→数字；wild-draw-four→+4（叠在圆盘上）；万能牌→无（圆盘即图标）
-    const centerLabel =
-      card.kind === 'number' ? String(card.value ?? 0) : card.kind === 'wild-draw-four' ? '+4' : '';
-    if (centerLabel) {
-      const fontSize = card.kind === 'number' ? Math.round(width * 0.58) : Math.round(width * 0.4);
-      children.push(
-        scene.add
-          .text(0, 3, centerLabel, {
-            fontFamily: 'Arial Black, Impact, sans-serif',
-            fontSize: `${fontSize}px`,
-            color: '#ffffff',
-            stroke: '#1b1b1f',
-            strokeThickness: Math.max(4, Math.round(width * 0.045)),
-          })
-          .setOrigin(0.5),
-      );
+    // 角标
+    const cx = width * 0.36;
+    const cy = height * 0.42;
+    if (card.kind === 'number') {
+      children.push(this.cardText(String(card.value ?? 0), Math.round(width * 0.2), width, -cx, -cy));
+      children.push(this.cardText(String(card.value ?? 0), Math.round(width * 0.2), width, cx, cy, Math.PI));
+    } else if (card.kind === 'draw-two') {
+      children.push(this.cardText('+2', Math.round(width * 0.2), width, -cx, -cy));
+      children.push(this.cardText('+2', Math.round(width * 0.2), width, cx, cy, Math.PI));
+    } else if (card.kind === 'wild-draw-four') {
+      children.push(this.cardText('+4', Math.round(width * 0.2), width, -cx, -cy));
+      children.push(this.cardText('+4', Math.round(width * 0.2), width, cx, cy, Math.PI));
+    } else if (card.kind === 'wild') {
+      children.push(this.cardText('W', Math.round(width * 0.2), width, -cx, -cy));
+      children.push(this.cardText('W', Math.round(width * 0.2), width, cx, cy, Math.PI));
+    } else if (card.kind === 'skip' || card.kind === 'reverse') {
+      const a = this.createIcon(card.kind, width * 0.26);
+      a.setPosition(-cx, -cy);
+      const b = this.createIcon(card.kind, width * 0.26);
+      b.setPosition(cx, cy);
+      b.setRotation(Math.PI);
+      children.push(a, b);
     }
-
-    // 角标：数字→数字；skip/reverse/draw-two→符号；万能→W；wild-draw-four→+4
-    const cornerLabel = card.kind === 'number' ? String(card.value ?? 0) : labelMap[card.kind];
-    const cornerStyle = {
-      fontFamily: 'Arial Black, Impact, sans-serif',
-      fontSize: `${Math.round(width * 0.2)}px`,
-      color: '#ffffff',
-      stroke: '#1b1b1f',
-      strokeThickness: 3,
-    };
-    children.push(
-      scene.add.text(-width * 0.36, -height * 0.42, cornerLabel, cornerStyle).setOrigin(0.5),
-      scene.add
-        .text(width * 0.36, height * 0.42, cornerLabel, cornerStyle)
-        .setOrigin(0.5)
-        .setRotation(Math.PI),
-    );
 
     this.add(children);
+  }
+
+  private cardText(str: string, fontSize: number, width: number, x: number, y: number, rotation = 0) {
+    return this.scene.add
+      .text(x, y, str, {
+        fontFamily: 'Arial Black, Impact, sans-serif',
+        fontSize: `${fontSize}px`,
+        color: '#ffffff',
+        stroke: '#1b1b1f',
+        strokeThickness: Math.max(3, Math.round(width * 0.04)),
+      })
+      .setOrigin(0.5)
+      .setRotation(rotation);
+  }
+
+  /** skip / reverse 的图形图标（白填充 + 深色描边，居中绘于原点）。不依赖字体字形。 */
+  private createIcon(kind: 'skip' | 'reverse', size: number): Phaser.GameObjects.Graphics {
+    const g = this.scene.add.graphics();
+    const dark = 0x141018;
+    const light = 0xffffff;
+
+    if (kind === 'skip') {
+      const r = size * 0.42;
+      const thick = Math.max(2, size * 0.15);
+      g.lineStyle(thick + size * 0.06, dark, 1);
+      g.strokeCircle(0, 0, r);
+      g.lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
+      g.lineStyle(thick, light, 1);
+      g.strokeCircle(0, 0, r);
+      g.lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
+    } else {
+      const r = size * 0.4;
+      const thick = Math.max(2, size * 0.14);
+      const start = Math.PI * 0.35;
+      const end = Math.PI * 1.85;
+      g.lineStyle(thick + size * 0.06, dark, 1);
+      g.beginPath();
+      g.arc(0, 0, r, start, end, false);
+      g.strokePath();
+      g.lineStyle(thick, light, 1);
+      g.beginPath();
+      g.arc(0, 0, r, start, end, false);
+      g.strokePath();
+      const theta = end;
+      this.drawArrowhead(
+        g,
+        r * Math.cos(theta),
+        r * Math.sin(theta),
+        Math.atan2(-Math.sin(theta), Math.cos(theta)),
+        size * 0.22,
+      );
+    }
+    return g;
+  }
+
+  private drawArrowhead(g: Phaser.GameObjects.Graphics, tipX: number, tipY: number, dirAngle: number, len: number) {
+    const cos = Math.cos(dirAngle);
+    const sin = Math.sin(dirAngle);
+    const px = Math.cos(dirAngle + Math.PI / 2);
+    const py = Math.sin(dirAngle + Math.PI / 2);
+    g.fillStyle(0x141018, 1);
+    g.fillTriangle(
+      tipX - cos * len + px * len * 0.6,
+      tipY - sin * len + py * len * 0.6,
+      tipX - cos * len - px * len * 0.6,
+      tipY - sin * len - py * len * 0.6,
+      tipX,
+      tipY,
+    );
+    const l2 = len * 0.76;
+    g.fillStyle(0xffffff, 1);
+    g.fillTriangle(
+      tipX - cos * l2 + px * l2 * 0.5,
+      tipY - sin * l2 + py * l2 * 0.5,
+      tipX - cos * l2 - px * l2 * 0.5,
+      tipY - sin * l2 - py * l2 * 0.5,
+      tipX,
+      tipY,
+    );
   }
 
   /** 万能牌中央的四色圆盘（红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
