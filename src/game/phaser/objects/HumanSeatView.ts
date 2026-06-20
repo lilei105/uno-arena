@@ -8,6 +8,12 @@ export class HumanSeatView extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
+  /** 按"是否轮到人类"切换强调（放大全亮）与调暗。 */
+  setHighlighted(active: boolean) {
+    this.setAlpha(active ? 1 : 0.5);
+    this.setScale(active ? 1.08 : 1);
+  }
+
   private createSeat() {
     const scene = this.scene;
     const glow = scene.add.graphics();

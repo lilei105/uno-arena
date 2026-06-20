@@ -25,6 +25,9 @@ export class GameScene extends Phaser.Scene {
   private dynDiscard?: CardView;
   private dynAiSeats: AISeatView[] = [];
   private dynHandCards: CardView[] = [];
+  private humanSeat?: HumanSeatView;
+  private turnToken?: Phaser.GameObjects.Container;
+  private lastTokenSeat: number | null = null;
   private directionArrows?: Phaser.GameObjects.Container;
   private arrowDirection: 1 | -1 = 1;
   private prevGame?: GameState;
@@ -42,7 +45,9 @@ export class GameScene extends Phaser.Scene {
     this.createCenterStatic();
     this.createPowerLegend();
     this.createDirectionArrows();
-    new HumanSeatView(this).setDepth(430);
+    this.humanSeat = new HumanSeatView(this);
+    this.humanSeat.setDepth(430);
+    this.createTurnToken();
 
     // 订阅 store，状态变化时只重绘动态层
     this.unsub = useGameStore.subscribe((state) => this.syncBoard(state.game));
@@ -165,7 +170,7 @@ export class GameScene extends Phaser.Scene {
   private createDirectionArrows() {
     const arrows = this.add.container(768, 508).setDepth(120);
     const ring = this.add.graphics();
-    ring.lineStyle(12, 0x9bff58, 0.52);
+    ring.lineStyle(14, 0x9bff58, 0.85);
     ring.beginPath();
     ring.arc(0, 0, 135, Phaser.Math.DegToRad(140), Phaser.Math.DegToRad(322), false);
     ring.strokePath();
@@ -175,22 +180,47 @@ export class GameScene extends Phaser.Scene {
     arrows.add(ring);
 
     const makeArrow = (x: number, y: number, angle: number) => {
-      const arrow = this.add.triangle(x, y, 0, -24, 44, 0, 0, 24, 0xaaff52, 0.9);
+      const arrow = this.add.triangle(x, y, 0, -28, 50, 0, 0, 28, 0xbfffa0, 1);
       arrow.setRotation(Phaser.Math.DegToRad(angle));
       arrows.add(arrow);
     };
     makeArrow(-115, -85, -35);
     makeArrow(118, 86, 145);
 
+    arrows.setScale(1.2);
     // 自旋方向由 update() 按 state.direction 驱动，反转牌一出即反向
     this.directionArrows = arrows;
   }
 
-  /** 每帧按当前游戏方向自旋中央箭头（direction=1 顺时针，-1 逆时针）。 */
+  /** 每帧按当前游戏方向自旋中央箭头（direction=1 顺时针，-1 逆时针），提速约 3×。 */
   update(_time: number, delta: number) {
     if (this.directionArrows) {
-      this.directionArrows.angle += this.arrowDirection * 0.03 * delta;
+      this.directionArrows.angle += this.arrowDirection * 0.09 * delta;
     }
+  }
+
+  /** 行进式回合令牌：停在当前玩家处，回合切换时飞过去。 */
+  private createTurnToken() {
+    const token = this.add.container(118, 847).setDepth(600).setVisible(false);
+    const glow = this.add.graphics();
+    glow.fillStyle(0xfff3a0, 0.6);
+    glow.fillCircle(0, 0, 30);
+    glow.fillStyle(0xffd341, 0.95);
+    glow.fillCircle(0, 0, 16);
+    const star = this.add
+      .text(0, 0, '✦', { fontSize: '30px', color: '#fff7d6', stroke: '#a86a00', strokeThickness: 4 })
+      .setOrigin(0.5);
+    token.add([glow, star]);
+    this.tweens.add({ targets: token, scale: 1.18, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: star, angle: 360, duration: 3200, repeat: -1, ease: 'Linear' });
+    this.turnToken = token;
+  }
+
+  /** 玩家座位在桌面上的坐标（人类固定在左下，AI 取布局表）。 */
+  private seatPosition(seatIndex: number): { x: number; y: number } {
+    if (seatIndex === 0) return { x: 118, y: 905 };
+    const layout = EIGHT_PLAYER_LAYOUT[seatIndex - 1];
+    return layout ? { x: layout.x, y: layout.y } : { x: 768, y: 540 };
   }
 
   private createPowerLegend() {
@@ -235,6 +265,26 @@ export class GameScene extends Phaser.Scene {
     this.prevGame = state;
 
     this.arrowDirection = state.direction;
+
+    // 当前玩家强调 + 行进令牌
+    const activeSeat = state.currentPlayerIndex;
+    this.humanSeat?.setHighlighted(activeSeat === 0);
+    if (this.turnToken) {
+      const playing = state.phase !== 'round-over' && state.phase !== 'paused' && state.phase !== 'idle';
+      this.turnToken.setVisible(playing);
+      if (playing) {
+        const pos = this.seatPosition(activeSeat);
+        const tx = pos.x;
+        const ty = pos.y - 58;
+        if (this.lastTokenSeat === null) {
+          this.turnToken.setPosition(tx, ty);
+        } else if (this.lastTokenSeat !== activeSeat) {
+          this.tweens.add({ targets: this.turnToken, x: tx, y: ty, duration: 380, ease: 'Quad.inOut' });
+        }
+        this.lastTokenSeat = activeSeat;
+      }
+    }
+
     this.dynColorCircle?.setFillStyle(colorHex[state.currentColor] ?? 0x17191f);
     this.dynDrawCount?.setText(String(state.drawPile.length));
 

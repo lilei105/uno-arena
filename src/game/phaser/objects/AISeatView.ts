@@ -12,16 +12,27 @@ export class AISeatView extends Phaser.GameObjects.Container {
     this.createSeat(player, isActive);
     this.createBacks(player, layout);
     scene.add.existing(this);
+    // 激活：放大 + 全亮；非激活：原大小 + 调暗，让当前玩家明显跳出来
+    this.setScale(isActive ? 1.12 : 1);
+    this.setAlpha(isActive ? 1 : 0.5);
   }
 
   private createSeat(player: PlayerState, isActive: boolean) {
     const scene = this.scene;
+
     const glow = scene.add.graphics();
-    glow.fillStyle(isActive ? 0xffd952 : 0x0bcf73, isActive ? 0.32 : 0.12);
-    glow.fillCircle(0, 0, isActive ? 60 : 52);
+    glow.fillStyle(isActive ? 0xffd952 : 0x0bcf73, isActive ? 0.5 : 0.1);
+    glow.fillCircle(0, 0, isActive ? 78 : 50);
+
+    // 激活时的外层脉动光环
+    const halo = scene.add.graphics();
+    if (isActive) {
+      halo.lineStyle(4, 0xffe27a, 0.9);
+      halo.strokeCircle(0, 0, 66);
+    }
 
     const ring = scene.add.graphics();
-    ring.lineStyle(5, isActive ? 0xffd952 : 0x6f8752, 1);
+    ring.lineStyle(isActive ? 7 : 5, isActive ? 0xffd952 : 0x6f8752, 1);
     ring.fillStyle(0x101821, 1);
     ring.fillCircle(0, 0, 45);
     ring.strokeCircle(0, 0, 48);
@@ -61,13 +72,22 @@ export class AISeatView extends Phaser.GameObjects.Container {
     const dot = scene.add.circle(154, 14, 7, isActive ? 0xffd74a : 0x5bff42);
     dot.setStrokeStyle(2, 0x17321a, 0.8);
 
-    this.add([glow, ring, avatar, namePlate, name, level, dot]);
+    this.add([glow, halo, ring, avatar, namePlate, name, level, dot]);
 
     if (isActive) {
       scene.tweens.add({
         targets: glow,
-        alpha: 0.35,
-        scale: 1.12,
+        alpha: 0.3,
+        scale: 1.18,
+        yoyo: true,
+        repeat: -1,
+        duration: 700,
+        ease: 'Sine.inOut',
+      });
+      scene.tweens.add({
+        targets: halo,
+        scale: 1.22,
+        alpha: 0.15,
         yoyo: true,
         repeat: -1,
         duration: 900,
