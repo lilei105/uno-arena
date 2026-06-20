@@ -25,6 +25,8 @@ export class GameScene extends Phaser.Scene {
   private dynDiscard?: CardView;
   private dynAiSeats: AISeatView[] = [];
   private dynHandCards: CardView[] = [];
+  private directionArrows?: Phaser.GameObjects.Container;
+  private arrowDirection: 1 | -1 = 1;
   private prevGame?: GameState;
   private unsub?: () => void;
 
@@ -180,13 +182,15 @@ export class GameScene extends Phaser.Scene {
     makeArrow(-115, -85, -35);
     makeArrow(118, 86, 145);
 
-    this.tweens.add({
-      targets: arrows,
-      angle: 360,
-      duration: 12000,
-      repeat: -1,
-      ease: 'Linear',
-    });
+    // 自旋方向由 update() 按 state.direction 驱动，反转牌一出即反向
+    this.directionArrows = arrows;
+  }
+
+  /** 每帧按当前游戏方向自旋中央箭头（direction=1 顺时针，-1 逆时针）。 */
+  update(_time: number, delta: number) {
+    if (this.directionArrows) {
+      this.directionArrows.angle += this.arrowDirection * 0.03 * delta;
+    }
   }
 
   private createPowerLegend() {
@@ -230,6 +234,7 @@ export class GameScene extends Phaser.Scene {
     if (state === this.prevGame) return;
     this.prevGame = state;
 
+    this.arrowDirection = state.direction;
     this.dynColorCircle?.setFillStyle(colorHex[state.currentColor] ?? 0x17191f);
     this.dynDrawCount?.setText(String(state.drawPile.length));
 
