@@ -91,9 +91,9 @@ export class CardView extends Phaser.GameObjects.Container {
       children.push(icon);
     }
 
-    // 角标
-    const cx = width * 0.36;
-    const cy = height * 0.42;
+    // 角标（往里收，避免反转等图标超出牌面）
+    const cx = width * 0.3;
+    const cy = height * 0.36;
     if (card.kind === 'number') {
       children.push(this.cardText(String(card.value ?? 0), Math.round(width * 0.2), width, -cx, -cy));
       children.push(this.cardText(String(card.value ?? 0), Math.round(width * 0.2), width, cx, cy, Math.PI));
