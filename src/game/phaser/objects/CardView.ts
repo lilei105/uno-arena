@@ -147,45 +147,44 @@ export class CardView extends Phaser.GameObjects.Container {
       g.strokeCircle(0, 0, r);
       g.lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
     } else {
-      // 反转：两条对向的弯曲实心箭头（上箭头头朝右上、下箭头头朝左下）
-      const r = size * 0.36;
-      const t = Math.max(2, size * 0.15);
-      const delta = size * 0.045;
-      const top: [number, number] = [Math.PI * (215 / 180), Math.PI * (325 / 180)];
-      const bottom: [number, number] = [Math.PI * (35 / 180), Math.PI * (145 / 180)];
-      this.curvedArrow(g, r + delta, t + delta * 2, top[0], top[1], dark);
-      this.curvedArrow(g, r, t, top[0], top[1], light);
-      this.curvedArrow(g, r + delta, t + delta * 2, bottom[0], bottom[1], dark);
-      this.curvedArrow(g, r, t, bottom[0], bottom[1], light);
+      // 反转：两条对向的直箭头（上 →、下 ←），粗杆 + 大三角箭头，最直观
+      const len = size * 0.4;
+      const gap = size * 0.19;
+      const shaft = Math.max(2, size * 0.12);
+      const headLen = size * 0.22;
+      const headW = size * 0.17;
+      const delta = size * 0.04;
+      this.straightArrow(g, -len, -gap, len, -gap, shaft + delta, headLen + delta, headW + delta, dark);
+      this.straightArrow(g, -len, -gap, len, -gap, shaft, headLen, headW, light);
+      this.straightArrow(g, len, gap, -len, gap, shaft + delta, headLen + delta, headW + delta, dark);
+      this.straightArrow(g, len, gap, -len, gap, shaft, headLen, headW, light);
     }
     return g;
   }
 
-  /** 一条弯曲实心箭头：杆（环形带）+ 渐尖箭头，用单个填充多边形画成，杆与头连为一体。 */
-  private curvedArrow(
+  /** 一条直箭头：等宽粗杆 + 大三角箭头（杆与头连为一体）。 */
+  private straightArrow(
     g: Phaser.GameObjects.Graphics,
-    r: number,
-    t: number,
-    startAngle: number,
-    endAngle: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    shaft: number,
+    headLen: number,
+    headW: number,
     color: number,
   ) {
-    const rOut = r + t / 2;
-    const rIn = r - t / 2;
-    const headStart = endAngle - 0.5;
-    const steps = 12;
-    const pts: Phaser.Math.Vector2[] = [];
-    for (let i = 0; i <= steps; i += 1) {
-      const a = startAngle + (headStart - startAngle) * (i / steps);
-      pts.push(new Phaser.Math.Vector2(rOut * Math.cos(a), rOut * Math.sin(a)));
-    }
-    pts.push(new Phaser.Math.Vector2(r * Math.cos(endAngle), r * Math.sin(endAngle)));
-    for (let i = 0; i <= steps; i += 1) {
-      const a = headStart + (startAngle - headStart) * (i / steps);
-      pts.push(new Phaser.Math.Vector2(rIn * Math.cos(a), rIn * Math.sin(a)));
-    }
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const px = Math.cos(angle + Math.PI / 2);
+    const py = Math.sin(angle + Math.PI / 2);
+    const baseX = x2 - cos * headLen;
+    const baseY = y2 - sin * headLen;
+    g.lineStyle(shaft, color, 1);
+    g.lineBetween(x1, y1, baseX, baseY);
     g.fillStyle(color, 1);
-    g.fillPoints(pts, true);
+    g.fillTriangle(baseX + px * headW, baseY + py * headW, baseX - px * headW, baseY - py * headW, x2, y2);
   }
 
   /** 万能牌中央的四色椭圆（铺满卡片中央的竖椭圆区域：红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
