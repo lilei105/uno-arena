@@ -7,7 +7,7 @@ import { useGameStore } from '../../../stores/gameStore';
 import { AISeatView } from '../objects/AISeatView';
 import { CardView } from '../objects/CardView';
 import { HumanSeatView } from '../objects/HumanSeatView';
-import { EIGHT_PLAYER_LAYOUT } from '../layout/SeatLayouts';
+import { computeNpcLayouts, HUMAN_SEAT, type SeatLayout } from '../layout/SeatLayouts';
 import { getHumanHandLayout } from '../layout/HandLayout';
 
 const colorHex: Record<CardColor, number> = {
@@ -26,6 +26,7 @@ export class GameScene extends Phaser.Scene {
   private dynAiSeats: AISeatView[] = [];
   private dynHandCards: CardView[] = [];
   private humanSeat?: HumanSeatView;
+  private npcLayouts: SeatLayout[] = [];
   private turnToken?: Phaser.GameObjects.Container;
   private lastTokenSeat: number | null = null;
   private directionArrows?: Phaser.GameObjects.Container;
@@ -216,10 +217,10 @@ export class GameScene extends Phaser.Scene {
     this.turnToken = token;
   }
 
-  /** 玩家座位在桌面上的坐标（人类固定在左下，AI 取布局表）。 */
+  /** 玩家座位在桌面上的坐标（人类固定在左下，AI 取动态布局）。 */
   private seatPosition(seatIndex: number): { x: number; y: number } {
-    if (seatIndex === 0) return { x: 118, y: 905 };
-    const layout = EIGHT_PLAYER_LAYOUT[seatIndex - 1];
+    if (seatIndex === 0) return { x: HUMAN_SEAT.x, y: HUMAN_SEAT.y };
+    const layout = this.npcLayouts[seatIndex - 1];
     return layout ? { x: layout.x, y: layout.y } : { x: 768, y: 540 };
   }
 
@@ -297,9 +298,10 @@ export class GameScene extends Phaser.Scene {
 
     this.dynAiSeats.forEach((seat) => seat.destroy());
     this.dynAiSeats = [];
+    this.npcLayouts = computeNpcLayouts(state.players.filter((p) => p.type === 'ai').length);
     const ais = state.players.filter((player) => player.type === 'ai');
     ais.forEach((player, index) => {
-      const layout = EIGHT_PLAYER_LAYOUT[index];
+      const layout = this.npcLayouts[index];
       if (!layout) return;
       const isActive = state.players[state.currentPlayerIndex]?.id === player.id;
       const seat = new AISeatView(this, player, layout, isActive).setDepth(220);

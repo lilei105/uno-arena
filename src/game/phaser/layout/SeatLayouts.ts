@@ -7,18 +7,37 @@ export interface SeatLayout {
   align: 'left' | 'center' | 'right';
 }
 
+/** 人类座位固定在左下角，避开底部居中的手牌区。 */
+export const HUMAN_SEAT = { x: 118, y: 905 };
+
+const TABLE_CX = 768;
+const TABLE_CY = 508;
+const TABLE_RX = 660;
+const TABLE_RY = 360;
+
 /**
- * AI 座位（seatIndex 1..7）按围绕牌桌的顺时针顺序排列。
- * 关键点：索引递增 = 顺时针绕桌，这样出牌顺序在视觉上沿桌面流转，
- * 也和中央箭头方向（direction=1 顺时针自旋）一致。
- * 顺序：人类(左下) → 左下 → 左 → 左上 → 上 → 上中 → 上右 → 右 → 回到人类。
+ * 把 N 个 NPC 在桌面椭圆上均匀分布，**避开底部弧**（人类 + 手牌所在区域），
+ * 所以不论数量多少都不会挤在一起，也能用上右侧空间。
+ * NPC 沿 160°→380°（220° 弧：左下 → 左 → 上 → 右 → 右下）居中均匀排列。
  */
-export const EIGHT_PLAYER_LAYOUT: SeatLayout[] = [
-  { id: 'seat-1', x: 155, y: 685, handX: 100, handY: 765, align: 'left' },
-  { id: 'seat-2', x: 105, y: 445, handX: 52, handY: 525, align: 'left' },
-  { id: 'seat-3', x: 145, y: 210, handX: 125, handY: 282, align: 'left' },
-  { id: 'seat-4', x: 455, y: 135, handX: 425, handY: 222, align: 'center' },
-  { id: 'seat-5', x: 770, y: 120, handX: 710, handY: 205, align: 'center' },
-  { id: 'seat-6', x: 1085, y: 140, handX: 1015, handY: 225, align: 'center' },
-  { id: 'seat-7', x: 1325, y: 375, handX: 1205, handY: 465, align: 'right' },
-];
+export function computeNpcLayouts(npcCount: number): SeatLayout[] {
+  const startRad = (Math.PI * 160) / 180;
+  const arcSpan = (Math.PI * 220) / 180;
+  const layouts: SeatLayout[] = [];
+  for (let j = 0; j < npcCount; j += 1) {
+    const theta = startRad + ((j + 0.5) * arcSpan) / npcCount;
+    const x = TABLE_CX + TABLE_RX * Math.cos(theta);
+    const y = TABLE_CY + TABLE_RY * Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const align: SeatLayout['align'] = (cosT > 0.3 ? 'right' : cosT < -0.3 ? 'left' : 'center');
+    layouts.push({
+      id: `npc-${j}`,
+      x,
+      y,
+      handX: x + (TABLE_CX - x) * 0.2,
+      handY: y + (TABLE_CY - y) * 0.2,
+      align,
+    });
+  }
+  return layouts;
+}
