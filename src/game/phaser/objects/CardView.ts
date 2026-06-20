@@ -6,7 +6,7 @@ const colorMap = {
   yellow: 0xe4b92e,
   green: 0x31a64a,
   blue: 0x2478d5,
-  wild: 0x17191f,
+  wild: 0x2b2459,
 };
 
 const labelMap = {
@@ -66,8 +66,7 @@ export class CardView extends Phaser.GameObjects.Container {
     const width = this.cardWidth;
     const height = this.cardHeight;
     const color = colorMap[card.color];
-    const label = card.kind === 'number' ? String(card.value ?? 0) : labelMap[card.kind];
-    const fontSize = card.kind === 'number' ? Math.round(width * 0.58) : Math.round(width * 0.36);
+    const isWild = card.color === 'wild';
 
     const shadow = scene.add.graphics();
     shadow.fillStyle(0x000000, 0.36);
@@ -85,30 +84,33 @@ export class CardView extends Phaser.GameObjects.Container {
     sweep.lineStyle(3, 0xffffff, 0.28);
     sweep.strokeEllipse(0, 2, width * 0.76, height * 0.72);
 
-    if (card.color === 'wild') {
-      const segments = [
-        [0xd9362e, -20, -18],
-        [0xe4b92e, 18, -18],
-        [0x31a64a, -18, 20],
-        [0x2478d5, 20, 20],
-      ] as const;
-      segments.forEach(([segmentColor, x, y]) => {
-        const piece = scene.add.rectangle(x, y, width * 0.24, height * 0.2, segmentColor);
-        piece.setRotation(Phaser.Math.DegToRad(13));
-        this.add(piece);
-      });
+    const children: Phaser.GameObjects.GameObject[] = [shadow, frame, sweep];
+
+    // 万能牌：在底层之上画四色圆盘（经典 UNO 万能图案）
+    if (isWild) {
+      children.push(this.createWildArt(width, height));
     }
 
-    const mainText = scene.add
-      .text(0, 3, label, {
-        fontFamily: 'Arial Black, Impact, sans-serif',
-        fontSize: `${fontSize}px`,
-        color: '#ffffff',
-        stroke: '#1b1b1f',
-        strokeThickness: Math.max(4, Math.round(width * 0.035)),
-      })
-      .setOrigin(0.5);
+    // 中心字：数字牌→数字；wild-draw-four→+4（叠在圆盘上）；万能牌→无（圆盘即图标）
+    const centerLabel =
+      card.kind === 'number' ? String(card.value ?? 0) : card.kind === 'wild-draw-four' ? '+4' : '';
+    if (centerLabel) {
+      const fontSize = card.kind === 'number' ? Math.round(width * 0.58) : Math.round(width * 0.4);
+      children.push(
+        scene.add
+          .text(0, 3, centerLabel, {
+            fontFamily: 'Arial Black, Impact, sans-serif',
+            fontSize: `${fontSize}px`,
+            color: '#ffffff',
+            stroke: '#1b1b1f',
+            strokeThickness: Math.max(4, Math.round(width * 0.045)),
+          })
+          .setOrigin(0.5),
+      );
+    }
 
+    // 角标：数字→数字；skip/reverse/draw-two→符号；万能→W；wild-draw-four→+4
+    const cornerLabel = card.kind === 'number' ? String(card.value ?? 0) : labelMap[card.kind];
     const cornerStyle = {
       fontFamily: 'Arial Black, Impact, sans-serif',
       fontSize: `${Math.round(width * 0.2)}px`,
@@ -116,12 +118,40 @@ export class CardView extends Phaser.GameObjects.Container {
       stroke: '#1b1b1f',
       strokeThickness: 3,
     };
-    const topLeft = scene.add.text(-width * 0.36, -height * 0.42, label, cornerStyle).setOrigin(0.5);
-    const bottomRight = scene.add
-      .text(width * 0.36, height * 0.42, label, cornerStyle)
-      .setOrigin(0.5)
-      .setRotation(Math.PI);
+    children.push(
+      scene.add.text(-width * 0.36, -height * 0.42, cornerLabel, cornerStyle).setOrigin(0.5),
+      scene.add
+        .text(width * 0.36, height * 0.42, cornerLabel, cornerStyle)
+        .setOrigin(0.5)
+        .setRotation(Math.PI),
+    );
 
-    this.add([shadow, frame, sweep, mainText, topLeft, bottomRight]);
+    this.add(children);
+  }
+
+  /** 万能牌中央的四色圆盘（红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
+  private createWildArt(width: number, height: number): Phaser.GameObjects.Graphics {
+    const g = this.scene.add.graphics();
+    const r = Math.min(width, height) * 0.34;
+    // Phaser 屏幕坐标：0=右, PI/2=下, PI=左, 3PI/2=上
+    const quads = [
+      { color: 0xd9362e, start: Math.PI, end: Math.PI * 1.5 }, // 左上：红
+      { color: 0xe4b92e, start: Math.PI * 1.5, end: Math.PI * 2 }, // 右上：黄
+      { color: 0x31a64a, start: 0, end: Math.PI * 0.5 }, // 右下：绿
+      { color: 0x2478d5, start: Math.PI * 0.5, end: Math.PI }, // 左下：蓝
+    ];
+    quads.forEach((q) => {
+      g.fillStyle(q.color, 1);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, r, q.start, q.end, false);
+      g.fillPath();
+    });
+    g.lineStyle(Math.max(2, width * 0.02), 0xffffff, 0.95);
+    g.strokeCircle(0, 0, r);
+    g.lineStyle(Math.max(1.5, width * 0.014), 0xffffff, 0.7);
+    g.lineBetween(-r, 0, r, 0);
+    g.lineBetween(0, -r, 0, r);
+    return g;
   }
 }
