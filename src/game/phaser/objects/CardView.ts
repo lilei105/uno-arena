@@ -197,10 +197,11 @@ export class CardView extends Phaser.GameObjects.Container {
     );
   }
 
-  /** 万能牌中央的四色圆盘（红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
+  /** 万能牌中央的四色椭圆（铺满卡片中央的竖椭圆区域：红/黄/绿/蓝 四象限 + 白色描边与十字分隔）。 */
   private createWildArt(width: number, height: number): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
-    const r = Math.min(width, height) * 0.34;
+    const rx = width * 0.34;
+    const ry = height * 0.33;
     // Phaser 屏幕坐标：0=右, PI/2=下, PI=左, 3PI/2=上
     const quads = [
       { color: 0xd9362e, start: Math.PI, end: Math.PI * 1.5 }, // 左上：红
@@ -209,17 +210,20 @@ export class CardView extends Phaser.GameObjects.Container {
       { color: 0x2478d5, start: Math.PI * 0.5, end: Math.PI }, // 左下：蓝
     ];
     quads.forEach((q) => {
+      const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(0, 0)];
+      const steps = 12;
+      for (let i = 0; i <= steps; i += 1) {
+        const t = q.start + ((q.end - q.start) * i) / steps;
+        pts.push(new Phaser.Math.Vector2(rx * Math.cos(t), ry * Math.sin(t)));
+      }
       g.fillStyle(q.color, 1);
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.arc(0, 0, r, q.start, q.end, false);
-      g.fillPath();
+      g.fillPoints(pts, true);
     });
     g.lineStyle(Math.max(2, width * 0.02), 0xffffff, 0.95);
-    g.strokeCircle(0, 0, r);
+    g.strokeEllipse(0, 0, rx * 2, ry * 2);
     g.lineStyle(Math.max(1.5, width * 0.014), 0xffffff, 0.7);
-    g.lineBetween(-r, 0, r, 0);
-    g.lineBetween(0, -r, 0, r);
+    g.lineBetween(-rx, 0, rx, 0);
+    g.lineBetween(0, -ry, 0, ry);
     return g;
   }
 }
